@@ -20,41 +20,41 @@
   function itemHtml(it) {
     var id = RP.esc(it.id);
     return '<article class="cart-item" data-id="' + id + '">' +
-      '<img src="../assets/img/' + RP.esc(it.img) + '" alt="' + RP.esc(it.title) + '">' +
+      '<div class="kart" aria-hidden="true"><span class="kart-grip"><i></i><i></i><i></i></span>' +
+        '<img class="kart-label" src="../assets/img/' + RP.esc(it.img) + '" alt=""></div>' +
       '<div>' +
         '<h3>' + RP.esc(it.title) + '</h3>' +
         '<span class="price">' + RP.money(it.price) + ' <small>/ semana</small></span>' +
         '<div class="controls">' +
-          '<label>Cantidad' +
-            '<span class="stepper">' +
-              '<button type="button" data-act="dec" aria-label="Quitar una unidad">−</button>' +
-              '<output aria-live="polite">' + it.qty + '</output>' +
-              '<button type="button" data-act="inc" aria-label="Añadir una unidad">+</button>' +
-            '</span>' +
-          '</label>' +
-          '<label>Duración' +
-            '<select data-act="weeks" aria-label="Semanas de alquiler">' + weeksOptions(it.weeks) + '</select>' +
-          '</label>' +
+          '<span class="stepper" role="group" aria-label="Cantidad">' +
+            '<button type="button" data-act="dec" aria-label="Quitar una unidad">−</button>' +
+            '<output aria-live="polite">' + it.qty + '</output>' +
+            '<button type="button" data-act="inc" aria-label="Añadir una unidad">+</button>' +
+          '</span>' +
+          '<select data-act="weeks" aria-label="Semanas de alquiler">' + weeksOptions(it.weeks) + '</select>' +
         '</div>' +
       '</div>' +
       '<div class="line-total">' +
         '<span class="price" data-line>' + RP.money(RP.cart.lineTotal(it)) + '</span>' +
-        '<button class="btn btn-ghost btn-sm btn-danger" type="button" data-act="remove">' + RP.icons.trash + ' Quitar</button>' +
+        '<button class="btn btn-sm btn-danger" type="button" data-act="remove">Quitar</button>' +
       '</div>' +
     '</article>';
   }
 
   // Resumen lateral (se actualiza sin repintar las líneas, para no cortar animaciones).
   function renderSummary(items) {
-    var units = 0, consolas = 0, juegos = 0;
+    var units = 0, consolas = 0, juegos = 0, weeks = 8;
     items.forEach(function (it) {
       units += it.qty;
+      weeks = Math.min(weeks, it.weeks);
       if (it.cat === 'consola') consolas += RP.cart.lineTotal(it); else juegos += RP.cart.lineTotal(it);
     });
     document.getElementById('s-items').textContent = units;
     document.getElementById('s-consolas').textContent = RP.money(consolas);
     document.getElementById('s-juegos').textContent = RP.money(juegos);
     document.getElementById('total').textContent = RP.money(consolas + juegos);
+    // la primera fecha que vence: el alquiler más corto del carrito
+    document.getElementById('s-until').textContent = RP.until(weeks);
     sub.textContent = units + (units === 1 ? ' artículo' : ' artículos');
   }
 
@@ -66,11 +66,7 @@
     if (!has) { sub.textContent = ''; list.innerHTML = ''; return; }
 
     list.innerHTML = items.map(itemHtml).join('');
-    // las líneas aparecen escalonadas
-    Array.prototype.forEach.call(list.children, function (el, i) {
-      el.classList.add('reveal');
-      el.style.setProperty('--d', i * 0.05 + 's');
-    });
+    Array.prototype.forEach.call(list.children, function (el) { el.setAttribute('data-reveal', ''); });
     RP.reveal(list);
     renderSummary(items);
   }
@@ -117,7 +113,7 @@
 
   function removeRow(row, id) {
     var title = row.querySelector('h3').textContent;
-    row.classList.add('removing');
+    if (row.animate && !RP.reducedMotion) row.animate([{ opacity: 0, translate: '60px 0' }], { duration: 280, fill: 'forwards' });
     setTimeout(function () {
       RP.cart.remove(id);
       render();
@@ -126,7 +122,9 @@
   }
 
   document.getElementById('clear-cart').addEventListener('click', function () {
-    Array.prototype.forEach.call(list.children, function (el) { el.classList.add('removing'); });
+    Array.prototype.forEach.call(list.children, function (el) {
+      if (el.animate && !RP.reducedMotion) el.animate([{ opacity: 0, translate: '60px 0' }], { duration: 280, fill: 'forwards' });
+    });
     setTimeout(function () { RP.cart.clear(); render(); RP.toast('Carrito vaciado'); }, 280);
   });
 
@@ -165,10 +163,12 @@
       .then(function (data) {
         if (!data || !data.success) { throw new Error(data && data.error ? data.error : 'Error desconocido'); }
         RP.cart.clear();
+        var first = items.length ? list.querySelector('.kart-label') : null;
         document.getElementById('cd-body').innerHTML =
-          '<div class="success-check">' + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' + '</div>' +
-          '<h2 class="center">¡Reserva #' + data.reserva_id + ' confirmada!</h2>' +
-          '<p class="muted center" style="margin:0">Te llevamos a tus reservas...</p>';
+          '<div class="done-slot" aria-hidden="true"><div class="kart"><span class="kart-grip"><i></i><i></i><i></i></span>' +
+            '<img class="kart-label" src="' + RP.esc(first ? first.getAttribute('src') : 'data:,') + '" alt=""></div></div>' +
+          '<h2 id="cd-title">¡Reserva #' + RP.esc(data.reserva_id) + ' confirmada!</h2>' +
+          '<p class="muted">Te llevamos a tus reservas...</p>';
         setTimeout(function () { window.location.href = '../mis_reservas/reservas.php?reserved=1'; }, 1700);
       })
       .catch(function (err) {

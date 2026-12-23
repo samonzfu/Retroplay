@@ -6,7 +6,7 @@ include '../Conexion_BD/conexion.php';
 // INCLUIMOS EL VALIDADOR DE CONTRASEÑAS
 include '../Validadores/validar_contrasena.php';
 
-session_start();
+include '../Conexion_BD/sesion.php';
 
 // Límites del carrito (los mismos que en front/assets/js/app.js).
 const MAX_CANTIDAD = 10;
@@ -48,16 +48,16 @@ if (isset($_POST['accion'])) {
             $telefono = trim($_POST['telefono']);
 
             if ($nickname === '') {
-                volver('registro/registro.html', 'error', 'Escribe un nombre de usuario.');
+                volver('registro/registro.php', 'error', 'Escribe un nombre de usuario.');
             }
             if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-                volver('registro/registro.html', 'error', 'El correo no es válido.');
+                volver('registro/registro.php', 'error', 'El correo no es válido.');
             }
 
             // VALIDAR LA CONTRASEÑA
             $validacion = validar_contrasena($contrasena_raw);
             if (!$validacion['valida']) {
-                volver('registro/registro.html', 'error', implode(' ', $validacion['errores']));
+                volver('registro/registro.php', 'error', implode(' ', $validacion['errores']));
             }
 
             // Comprobar que el usuario no existe ya.
@@ -67,7 +67,7 @@ if (isset($_POST['accion'])) {
             $existe = $stmt->get_result()->num_rows > 0;
             $stmt->close();
             if ($existe) {
-                volver('registro/registro.html', 'error', 'Ese nombre de usuario ya está en uso.');
+                volver('registro/registro.php', 'error', 'Ese nombre de usuario ya está en uso.');
             }
 
             // Hashear la contraseña solo después de validarla
@@ -80,7 +80,7 @@ if (isset($_POST['accion'])) {
             $stmt->close();
 
             // Registro exitoso — redirigir al login.
-            volver('login/login.html', 'registrado');
+            volver('login/login.php', 'registrado');
 
         // PROCESO DE LOGIN
         } elseif ($accion == 'login') {
@@ -104,7 +104,7 @@ if (isset($_POST['accion'])) {
                 $_SESSION['flash'] = "¡Bienvenido, " . $row['nickname'] . "!";
                 volver('inicio/inicio.php');
             }
-            volver('login/login.html', 'error', 'Usuario o contraseña incorrectos.');
+            volver('login/login.php', 'error', 'Usuario o contraseña incorrectos.');
 
         // ACCIÓN: CREAR RESERVA (ENVÍO DESDE EL CARRITO)
         } elseif ($accion == 'create_reserva') {
@@ -183,7 +183,7 @@ if (isset($_POST['accion'])) {
         } elseif ($accion == 'update_profile') {
 
             if (!isset($_SESSION['user_id'])) {
-                volver('login/login.html');
+                volver('login/login.php');
             }
             $id = intval($_SESSION['user_id']);
 
@@ -235,7 +235,7 @@ if (isset($_POST['accion'])) {
             echo json_encode(['success' => false, 'error' => 'No se pudo guardar la reserva. Inténtalo de nuevo.']);
             exit;
         }
-        $destino = ['registro' => 'registro/registro.html', 'login' => 'login/login.html'];
+        $destino = ['registro' => 'registro/registro.php', 'login' => 'login/login.php'];
         volver(isset($destino[$accion]) ? $destino[$accion] : 'mi_cuenta/mi_cuenta.php', 'error', 'Error en el servidor. Inténtalo más tarde.');
     }
 

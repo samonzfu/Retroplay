@@ -8,7 +8,9 @@ Retroplay es una aplicación web para el alquiler de consolas y videojuegos retr
 - **Cuentas de usuario**: Regístrate e inicia sesión para gestionar tus alquileres.
 - **Carrito de compras**: Carrito real con cantidades, duración del alquiler en semanas, precios por línea y totales, persistido en el navegador; el proceso de pago crea una reserva (los precios se recalculan en el servidor).
 - **Búsqueda, filtros y favoritos**: Búsqueda en vivo, chips de categorías, ordenamiento, modal de detalles de productos y favoritos.
-- **Tema claro / oscuro**, animaciones (efecto de vuelo al carrito, notificaciones *toasts*, aparición al desplazar) y un botón de "repetir reserva".
+- **Cartucho 3D** en la portada (three.js): se gira arrastrando, se le puede soplar y se inserta en la consola. Sin WebGL o con «reducir movimiento» se muestra una versión en CSS.
+- **Calculadora de alquiler** en la ficha de cada producto (precio por semanas y fecha de devolución) y enlace directo con `?juego=ID`.
+- **Tema claro / oscuro**, animaciones (GSAP, mini cartucho que vuela al carrito, *toasts*) y un botón de "repetir reserva".
 - **Reservas**: Realiza pedidos de alquiler y consulta tu historial de reservas.
 - **Diseño responsivo**: Accesible en varios dispositivos.
 
@@ -20,7 +22,7 @@ El proyecto está organizado de la siguiente manera:
   - `Conexion_BD/`: Scripts de conexión a la base de datos.
   - `Procesar/`: Lógica de procesamiento (por ejemplo, gestión de formularios).
 - **`front/`**: Contiene las páginas y recursos del frontend.
-  - `assets/`: CSS compartido (`css/retroplay.css`), JS (`js/`), fuentes e imágenes de productos.
+  - `assets/`: CSS compartido (`css/retroplay.css`), JS (`js/`), librerías (`vendor/`), fuentes e imágenes de productos.
   - `includes/layout.php`: Cabecera, navegación y pie de página compartidos.
   - `inicio/`: Página principal de bienvenida y catálogo de productos.
   - `login/`: Página de inicio de sesión de usuario.
@@ -29,7 +31,7 @@ El proyecto está organizado de la siguiente manera:
   - `mi_cuenta/`: Gestión de la cuenta de usuario.
   - `mis_reservas/`: Historial de reservas del usuario.
 - **`BBDD/`**: Scripts de inicialización de la base de datos.
-  - `setup_final.sql`: Script SQL para crear la base de datos y las tablas, e insertar los datos iniciales.
+  - `setup.sql`: Script SQL para crear la base de datos y las tablas, e insertar los datos iniciales.
 
 ## Tecnologías Utilizadas
 
@@ -53,10 +55,8 @@ El proyecto está organizado de la siguiente manera:
 
 2. **Configuración de la Base de Datos**:
    - Crea una base de datos MySQL (o deja que el script lo haga).
-   - Importa el archivo `BBDD/setup_final.sql` en tu servidor MySQL. Esto creará la base de datos `retroplay`, las tablas e insertará datos de ejemplo.
+   - Importa el archivo `BBDD/setup.sql` en tu servidor MySQL. **Atención:** borra la base `retroplay` si ya existe. Esto creará la base de datos `retroplay`, las tablas e insertará datos de ejemplo.
    - El script crea un usuario `retroplay` con la contraseña `Retroplay123$`. Si deseas utilizar credenciales diferentes, actualiza `back/Conexion_BD/conexion.php`.
-
-   - **¿Actualizando una base de datos existente?** Ejecuta `BBDD/migracion_carrito.sql` en su lugar (añade las columnas `cantidad`, `semanas` y `total`).
 
 3. **Configuración**:
    - Asegúrate de que tu servidor web esté configurado para servir la raíz del proyecto.
