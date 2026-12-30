@@ -17,6 +17,7 @@ jobs:
         with:
           php-version: "8.3"
           extensions: mysqli
+          coverage: none  # Xdebug añade un aviso de PHP ajeno a la aplicación
       - name: Sintaxis de PHP
         run: find back front -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Sintaxis de JavaScript
