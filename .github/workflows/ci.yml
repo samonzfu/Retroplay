@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mysqli
+      - name: Sintaxis de PHP
+        run: find back front -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Sintaxis de JavaScript
+        run: find front -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Crear la base de datos
+        run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot < BBDD/setup.sql
+      - name: El catálogo carga con los productos de la base de datos
+        run: |
+          php -S 127.0.0.1:8000 > servidor.log 2>&1 &
+          curl -sSf --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/front/inicio/inicio.php > inicio.html
+          titulo=$(mysql -uroot -proot -N --default-character-set=utf8mb4 -e "SELECT titulo FROM retroplay.producto WHERE titulo REGEXP '^[A-Za-z0-9 ]+$' ORDER BY id LIMIT 1")
+          test -n "$titulo"
+          grep -qF "$titulo" inicio.html
+          ! grep -E 'PHP (Warning|Fatal|Parse)' servidor.log
